@@ -141,8 +141,10 @@ gradient() {
 
 GREEN=(175 215 0); YELLOW=(255 204 0); RED=(220 60 60); GRAY=(138 138 138)
 
-# green -> yellow -> red as context fills up; yellow starts at 15%, full red at 30%+
-CTX_RGB=($(gradient "$PCT" 15 30 "${GREEN[@]}" "${YELLOW[@]}" "${RED[@]}"))
+# green -> yellow -> red by tokens in context, yellow from 150k, full red at 300k+.
+# Not by PCT: used_percentage is relative to the auto-compact window, which can
+# be far below context_window_size (400k of 1M), so the same % means fewer tokens.
+CTX_RGB=($(gradient "$((INPUT_T / 1000))" 150 300 "${GREEN[@]}" "${YELLOW[@]}" "${RED[@]}"))
 
 DIR_SHORT="${DIR##*/}"
 

@@ -153,6 +153,10 @@ out="$(status work s1)"
 for s in Opus repo work work@example.com '$1.50' 't:15k/1.2M' '42%' ':80%'; do
   want_has "$out" "$s" "statusline segment"
 done
+want_has "$out" $'\033[38;2;175;215;0m42%' "context colour follows tokens, not the 42%"
+red="$(printf '%s' '{"context_window":{"used_percentage":12,"total_input_tokens":300000}}' |
+  CLAUDE_CONFIG_DIR="$HOME/.claude-work" "$HOME/.claude/statusline.sh")"
+want_has "$red" $'\033[38;2;220;60;60m12%' "300k tokens is red at a low %"
 want_not "$(status private s1)" "@example.com" "logged-out profile shows another profile's email"
 fake_login "$HOME/.claude-private" private@example.com
 out="$(status private s2)"
