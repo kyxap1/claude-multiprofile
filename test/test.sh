@@ -172,9 +172,14 @@ c_private2="$(status private2 s3 | grep -o '38;5;[0-9]*m [^ ]*  private2 ' | gre
 # Slot 9 is colour 74 with the ring icon; the pin file needs no trailing newline.
 printf 9 > "$HOME/.claude-private2/statusline-style"
 want_has "$(status private2 s3)" $'38;5;74m \xee\xbc\x8b  private2 ' "pinned slot"
+tab() { CLAUDE_CONFIG_DIR="$HOME/.claude-$1" "$HOME/.claude/statusline.sh" --tab-color </dev/null; }
+want_eq "$(tab private2)" "5fafd7" "tab colour is the pinned colour 74 as RGB"
 echo junk > "$HOME/.claude-private2/statusline-style"
 want_has "$(status private2 s3)" "$c_private2"'m ' "invalid pin falls back to the hash"
 rm "$HOME/.claude-private2/statusline-style"
+[[ "$(tab private)" =~ ^[0-9a-f]{6}$ ]] || fail "tab colour for a hashed profile"
+! CLAUDE_CONFIG_DIR="" "$HOME/.claude/statusline.sh" --tab-color </dev/null >/dev/null || fail "tab colour without a profile"
+want_eq "$(TERM_PROGRAM=iTerm.app claude-work)" "dir=$HOME/.claude-work model=" "no escape codes when stdout is not a tty"
 
 step "rollback"
 backups=("$HOME"/.claude-migration-backup-*)

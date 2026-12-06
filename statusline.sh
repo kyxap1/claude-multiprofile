@@ -1,6 +1,46 @@
 #!/usr/bin/env bash
 # ANSI colour codes are built into printf formats on purpose; RGB triples split on spaces.
 # shellcheck disable=SC2059,SC2207,SC2086
+
+ACCOUNT=""
+if [[ -n "$CLAUDE_CONFIG_DIR" ]]; then
+  ACCOUNT="${CLAUDE_CONFIG_DIR##*.claude-}"
+fi
+
+ACCOUNT_COLOR=""
+ACCOUNT_ICON=""
+if [ -n "$ACCOUNT" ]; then
+  # hue sweep 0-270deg only (skips the hot-pink/magenta band), reordered ~108deg apart per hash step
+  ACCOUNT_PALETTE=(167 149 80 134 185 79 62 179 77 74)
+  # fa-user_astronaut, _ninja, _secret, fa-robot, _graduate, _doctor, _nurse, _injured, fa-person_digging, fa-ring
+  ACCOUNT_ICONS=($'\xee\xb7\x85' $'\xee\xb7\x8e' $'\xef\x88\x9b' $'\xee\xb8\x8d' $'\xee\xb7\x8b' $'\xef\x83\xb0' $'\xee\xbe\x92' $'\xee\xbc\x93' $'\xee\xbe\xa6' $'\xee\xbc\x8b')
+  # djb2: a plain char sum maps private and private2 to one bucket ('2' is 50).
+  ACCOUNT_HASH=5381
+  for (( i=0; i<${#ACCOUNT}; i++ )); do
+    printf -v CH '%d' "'${ACCOUNT:i:1}"
+    ACCOUNT_HASH=$(( (ACCOUNT_HASH * 33 + CH) % 2147483647 ))
+  done
+  ACCOUNT_IDX=$((ACCOUNT_HASH % ${#ACCOUNT_PALETTE[@]}))
+  # One digit in the profile's statusline-style file pins its colour+icon slot.
+  if [ -f "$CLAUDE_CONFIG_DIR/statusline-style" ]; then
+    ACCOUNT_PIN=""
+    read -r ACCOUNT_PIN < "$CLAUDE_CONFIG_DIR/statusline-style"
+    [[ "$ACCOUNT_PIN" =~ ^[0-9]$ ]] && ACCOUNT_IDX=$ACCOUNT_PIN
+  fi
+  ACCOUNT_COLOR=${ACCOUNT_PALETTE[$ACCOUNT_IDX]}
+  ACCOUNT_ICON=${ACCOUNT_ICONS[$ACCOUNT_IDX]}
+fi
+
+# The dispatcher calls this to paint the iTerm2 tab, so tab and statusline share one colour.
+if [ "${1:-}" = "--tab-color" ]; then
+  [ -n "$ACCOUNT_COLOR" ] || exit 1
+  # The palette lives in the xterm-256 6x6x6 cube (16-231); greyscale would need its own formula.
+  [ "$ACCOUNT_COLOR" -ge 16 ] && [ "$ACCOUNT_COLOR" -le 231 ] || exit 1
+  N=$((ACCOUNT_COLOR - 16)); LV=(0 95 135 175 215 255)
+  printf '%02x%02x%02x\n' "${LV[N / 36]}" "${LV[N / 6 % 6]}" "${LV[N % 6]}"
+  exit 0
+fi
+
 input=$(cat)
 
 MODEL=$(echo "$input" | jq -r '.model.display_name')
@@ -31,35 +71,6 @@ if [ -n "$SESSION_ID" ]; then
     EMAIL=$(claude auth status --json 2>/dev/null | jq -r '.email // empty')
     [ -n "$EMAIL" ] && echo "${SESSION_ID}|${EMAIL}" > "$ACCOUNT_CACHE"
   fi
-fi
-
-ACCOUNT=""
-if [[ -n "$CLAUDE_CONFIG_DIR" ]]; then
-  ACCOUNT="${CLAUDE_CONFIG_DIR##*.claude-}"
-fi
-
-ACCOUNT_COLOR=""
-ACCOUNT_ICON=""
-if [ -n "$ACCOUNT" ]; then
-  # hue sweep 0-270deg only (skips the hot-pink/magenta band), reordered ~108deg apart per hash step
-  ACCOUNT_PALETTE=(167 149 80 134 185 79 62 179 77 74)
-  # fa-user_astronaut, _ninja, _secret, fa-robot, _graduate, _doctor, _nurse, _injured, fa-person_digging, fa-ring
-  ACCOUNT_ICONS=($'\xee\xb7\x85' $'\xee\xb7\x8e' $'\xef\x88\x9b' $'\xee\xb8\x8d' $'\xee\xb7\x8b' $'\xef\x83\xb0' $'\xee\xbe\x92' $'\xee\xbc\x93' $'\xee\xbe\xa6' $'\xee\xbc\x8b')
-  # djb2: a plain char sum maps private and private2 to one bucket ('2' is 50).
-  ACCOUNT_HASH=5381
-  for (( i=0; i<${#ACCOUNT}; i++ )); do
-    printf -v CH '%d' "'${ACCOUNT:i:1}"
-    ACCOUNT_HASH=$(( (ACCOUNT_HASH * 33 + CH) % 2147483647 ))
-  done
-  ACCOUNT_IDX=$((ACCOUNT_HASH % ${#ACCOUNT_PALETTE[@]}))
-  # One digit in the profile's statusline-style file pins its colour+icon slot.
-  if [ -f "$CLAUDE_CONFIG_DIR/statusline-style" ]; then
-    ACCOUNT_PIN=""
-    read -r ACCOUNT_PIN < "$CLAUDE_CONFIG_DIR/statusline-style"
-    [[ "$ACCOUNT_PIN" =~ ^[0-9]$ ]] && ACCOUNT_IDX=$ACCOUNT_PIN
-  fi
-  ACCOUNT_COLOR=${ACCOUNT_PALETTE[$ACCOUNT_IDX]}
-  ACCOUNT_ICON=${ACCOUNT_ICONS[$ACCOUNT_IDX]}
 fi
 
 fmt_tokens() {

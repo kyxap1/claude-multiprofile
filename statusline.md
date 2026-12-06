@@ -98,6 +98,10 @@ ACCOUNT_IDX=$((ACCOUNT_HASH % ${#ACCOUNT_PALETTE[@]}))
 
 Ten slots means two profiles can still land on the same pair. To pin a profile's slot, put one digit in `statusline-style` inside its config dir, e.g. `echo 9 > ~/.claude-work/statusline-style` for the ring. Slots by index: 0 astronaut, 1 ninja, 2 secret agent, 3 robot, 4 graduate, 5 doctor, 6 nurse, 7 injured, 8 digger, 9 ring, in the colours of `ACCOUNT_PALETTE` at the same index.
 
+### iTerm2 tab
+
+In iTerm2 the dispatcher paints the tab in the same colour (`statusline.sh --tab-color` prints it as RGB hex) and sets the tab title to the repo name. Both go out as escape codes before Claude Code starts. The colour resets within a second after Claude exits. For the repo name to show, set Settings → Profiles → General → Title to Session Name only, with "Applications in terminal may change the title" on. Otherwise iTerm2 also shows the job, which for the native install is the version number (`2.1.x`).
+
 ## Available data fields
 
 <details>
