@@ -100,7 +100,9 @@ Ten slots means two profiles can still land on the same pair. To pin a profile's
 
 ### iTerm2 tab
 
-In iTerm2 the dispatcher paints the tab in the same colour (`statusline.sh --tab-color` prints it as RGB hex) and sets the tab title to the repo name. Both go out as escape codes before Claude Code starts. The colour resets within a second after Claude exits. For the repo name to show, set Settings → Profiles → General → Title to Session Name only, with "Applications in terminal may change the title" on. Otherwise iTerm2 also shows the job, which for the native install is the version number (`2.1.x`).
+In iTerm2 the dispatcher sets the tab title to a circle emoji of the profile's colour and the repo name, e.g. `🟣 claude-multiprofile`, as an escape code before Claude Code starts, and puts the iTerm2 profile name back within a second after it exits. `statusline.sh --tab-emoji` prints the emoji. Nine emoji colours cover ten slots by nearest hue, so some slots share one; pin a profile with `statusline-style` if two collide.
+
+The title lands in iTerm2's Session Name, so Settings → Profiles → General → Title needs Session Name, and "Applications in terminal may change the title" on. Adding Job there shows the running command after it; for Claude Code that is the version number (`2.1.x`). Setting Icon to "No icon" in the same pane drops iTerm2's own letter circles.
 
 ## Available data fields
 

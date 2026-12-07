@@ -38,24 +38,25 @@ if [ -z "${ANTHROPIC_MODEL:-}" ] && [ -f "$CLAUDE_CONFIG_DIR/model" ]; then
   export ANTHROPIC_MODEL
 fi
 
-# iTerm2 only: paint the tab in the profile's statusline colour and title it
-# with the repo name. Cosmetic, so any failure here must still launch Claude.
-# stdin is /dev/null: a statusline.sh without --tab-color would block reading it.
+# iTerm2 only: title the tab with the profile's emoji and the repo name.
+# Cosmetic, so any failure here must still launch Claude.
+# stdin is /dev/null: a statusline.sh without --tab-emoji would block reading it,
+# and the case below drops its statusline output, which carries escape codes.
 if [ "${TERM_PROGRAM:-}" = "iTerm.app" ] && [ -t 1 ]; then
-  tab="$("${HOME}/.claude/statusline.sh" --tab-color </dev/null 2>/dev/null)" || tab=""
-  if [[ "$tab" =~ ^[0-9a-f]{6}$ ]]; then
-    repo="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
-    # Control characters in a dir name would end the escape sequence early.
-    repo="$(basename "$repo" | tr -d '\000-\037')"
-    printf '\033]1337;SetColors=tab=%s\007\033]1;%s\007' "$tab" "$repo"
-    # exec keeps Claude in the foreground job, so the reset comes from a
-    # watcher: $$ is Claude's pid after exec.
-    # ponytail: 1s poll, the colour can outlive Claude by up to a second.
-    (
-      while kill -0 "$$" 2>/dev/null; do sleep 1; done
-      printf '\033]1337;SetColors=tab=default\007'
-    ) </dev/null &
-  fi
+  mark="$("${HOME}/.claude/statusline.sh" --tab-emoji </dev/null 2>/dev/null)" || mark=""
+  case "$mark" in *[[:cntrl:][:space:]]*) mark="" ;; esac
+  repo="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
+  # Control characters in a dir name would end the escape sequence early.
+  repo="$(basename "$repo" | tr -d '\000-\037')"
+  printf '\033]1;%s\007' "${mark:+$mark }$repo"
+  # exec keeps Claude in the foreground job, so restoring the title on exit
+  # falls to a watcher: $$ is Claude's pid after exec. ITERM_PROFILE is the
+  # name iTerm2 titles a fresh session with. The 1s poll can keep the old title
+  # a second longer.
+  (
+    while kill -0 "$$" 2>/dev/null; do sleep 1; done
+    [ -z "${ITERM_PROFILE:-}" ] || printf '\033]1;%s\007' "$ITERM_PROFILE"
+  ) </dev/null &
 fi
 
 exec "$REAL" "$@"

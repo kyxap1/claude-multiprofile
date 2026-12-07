@@ -31,13 +31,13 @@ if [ -n "$ACCOUNT" ]; then
   ACCOUNT_ICON=${ACCOUNT_ICONS[$ACCOUNT_IDX]}
 fi
 
-# The dispatcher calls this to paint the iTerm2 tab, so tab and statusline share one colour.
-if [ "${1:-}" = "--tab-color" ]; then
-  [ -n "$ACCOUNT_COLOR" ] || exit 1
-  # The palette lives in the xterm-256 6x6x6 cube (16-231); greyscale would need its own formula.
-  [ "$ACCOUNT_COLOR" -ge 16 ] && [ "$ACCOUNT_COLOR" -le 231 ] || exit 1
-  N=$((ACCOUNT_COLOR - 16)); LV=(0 95 135 175 215 255)
-  printf '%02x%02x%02x\n' "${LV[N / 36]}" "${LV[N / 6 % 6]}" "${LV[N % 6]}"
+# The dispatcher puts this in front of the iTerm2 tab title. Nine emoji colours
+# for ten slots, matched by hue, so three greens and three blues share a circle;
+# statusline-style pins a profile to another slot when two collide.
+if [ "${1:-}" = "--tab-emoji" ]; then
+  [ -n "$ACCOUNT" ] || exit 1
+  ACCOUNT_EMOJIS=(🔴 🟢 🔵 🟣 🟡 🟢 🔵 🟠 🟢 🔵)
+  printf '%s\n' "${ACCOUNT_EMOJIS[$ACCOUNT_IDX]}"
   exit 0
 fi
 
